@@ -149,9 +149,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   }
 });
 
-client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isChatInputCommand() || interaction.commandName !== "channelsweep") return;
-
+async function runSweep(interaction: ChatInputCommandInteraction): Promise<void> {
   const member = interaction.member as GuildMember;
   if (!member.permissions.has(PermissionFlagsBits.Administrator)) {
     await interaction.reply({
@@ -186,6 +184,23 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return;
     }
     await deleteChannels(interaction, ids);
+  }
+}
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== "channelsweep") return;
+
+  try {
+    await runSweep(interaction);
+  } catch (error) {
+    logger.error({
+      event: "channelsweep_failed",
+      interactionId: interaction.id,
+      userId: interaction.user.id,
+      guildId: interaction.guildId,
+      channelId: interaction.channelId,
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 });
 
